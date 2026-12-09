@@ -109,6 +109,8 @@ Server admins should upgrade ACE to version 1.4b or later to check 469f clients.
 
 **Note for Linux users:** all builds now live in the System folder. The System64 and SystemARM64 folders are gone, so if you have shortcuts, launchers, or scripts that point into one of those, you will have to update them to point at System instead.
 
+**Note for macOS users:** this patch requires macOS 11 (Big Sur) or later.
+
 ### Patch Highlights
 
 * The patch now includes 64-bit binaries for Windows systems! The 64-bit version includes all editor tools, all renderers except for D3DDrv, and all audio drivers, including a brand new port of Galaxy.
@@ -270,6 +272,7 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 
 * We now block and print warnings for invalid actor move operations, which are usually the result of division by 0 errors in the physics code ([#1898](../../issues/1898))
 * You can now configure the node limit for path searching by setting the PathSearchNodesMaxCount property to a positive integer value in the [Engine.GameEngine] section of the game ini. The default limit is now 10,000 nodes, up from 2,000 in earlier 469 versions and 1,000 before 469
+* Path searches, such as the ones bots use to find their way around, are now faster thanks to a heap-based search
 
 #### Audio and 3D Rendering
 
@@ -288,7 +291,8 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * Galaxy now supports up to 220 effects channels, up from 64, and no longer uses invalid configuration values ([#2144](../../issues/2144))
 * D3DDrv now supports BC1 (DXT1) compressed textures
 * D3D9Drv now supports RGB565 textures
-* Frucore now supports anisotropic filtering, which you can configure with the MaxAnisotropy setting in the [Frucore.FrucoreRenderDevice] section of the game ini. Frucore also gained a lightmap atlas, uploads precached textures directly to the GPU, and spends a lot less CPU time per frame
+* Frucore now supports anisotropic filtering, which you can configure with the MaxAnisotropy setting in the [Frucore.FrucoreRenderDevice] section of the game ini. Frucore also gained a lightmap atlas, uploads precached textures directly to the GPU, and spends a lot less CPU time per frame: it waits for drawables on a helper thread, frees per-frame Metal objects promptly, and keeps lightmaps and single-mip realtime textures in plain buffers. Frucore's settings now also appear in the advanced driver settings
+* VulkanDrv has a new VkLowLatency setting in the [VulkanDrv.VulkanRenderDevice] section of the game ini. When enabled, VulkanDrv waits for the GPU to finish each frame before the input for the next one is read. This reduces input latency when the GPU is the bottleneck, but can lower the frame rate. When VSync is off and the driver does not support immediate presentation, VulkanDrv now uses mailbox presentation instead
 * We reworked XOpenGLDrv's draw call batching and eliminated many unnecessary state changes and fences, which significantly reduces its CPU overhead. XOpenGLDrv can now also evict bindless texture handles when it needs room for new ones
 * XOpenGLDrv now renders through an offscreen framebuffer and applies gamma correction in a single post-processing pass. MSAA now uses multisampled framebuffers, and you can toggle anti-aliasing without restarting the game
 * OpenGLDrv now falls back to no anti-aliasing when the configured anti-aliasing mode is not supported
@@ -315,6 +319,7 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 #### Networking and Netcode
 
 * Downloading files directly from a game server, i.e. without an HTTP redirect, is now at least 2.5 times faster. This requires version 469f or later on both ends: older clients downloading from a 469f server, and 469f clients downloading from an older server, are unaffected
+* Dedicated servers on Windows now use a high-resolution timer, which makes their tick rate much more precise. Server admins who prefer lower CPU usage over an exact tick rate can set WindowsServerLowCPU to True in the [Engine.GameEngine] section of the server ini
 
 #### Webadmin
 
@@ -409,6 +414,7 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * Imported skeletal meshes now use UV coordinates that are more compatible with older versions of the game ([#2147](../../issues/2147))
 * Snapping to the grid now works correctly in a few cases where it did not before ([#2170](../../issues/2170))
 * Moving actors in the editor no longer reuses a stale hit fraction from the previous move
+* Navigation path lines in the editor viewports no longer prevent you from selecting the things behind them
 * We fixed several bugs in the "select matching" surface options. Selecting surfaces with matching polygon flags now works when the selected surfaces have different flags, selecting matching items now works for surfaces from different brushes, and you can now undo selecting surfaces by matching zone, or by matching texture on a surface without a texture
 * Selecting actors with matching meshes is now fast and works properly when many actors are selected
 * Importing vertex meshes in the editor now also works with the short "_d" file name suffix instead of "_data", and no longer shows a wrong warning
@@ -455,7 +461,7 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 
 #### Physics and Player Movement
 
-* The velocity applied by a velocity zone should no longer be frame rate-dependent. This fixes an issue where the boom tubes on CTF-HallOfGiants did not give you the expected momentum when you play the game at a high frame rate ([#1776](../../issues/1776))
+* The velocity applied by a velocity zone should no longer be frame rate-dependent. This fixes an issue where the boom tubes on CTF-HallOfGiants did not give you the expected momentum when you play the game at a high frame rate. Other zone effects now behave correctly at high frame rates as well ([#1776](../../issues/1776))
 * We fixed a bug that made actors with a mass of 0.0 fall out of the world when swimming
 * We fixed a bug that made actors with a velocity of 0.0 fall out of the world
 * We fixed a bug that could make walking pawns fall out of the world
@@ -507,6 +513,8 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * We fixed an overflow in the lighting code ([#2179](../../issues/2179))
 * SoftDrv no longer renders mesh triangles that have the PF_Invisible flag
 * OpenGLDrv now cleans up multiple OpenGL contexts correctly, such as the ones used by the editor's viewports
+* Mesh LODs no longer jitter when the frame rate drops below your minimum desired frame rate and the game starts lowering the level of detail
+* ICBIND no longer changes the fullscreen mode twice when you switch out of fullscreen
 
 #### Input and Windowing
 
@@ -529,6 +537,11 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * Demo manager no longer wrongly reports missing packages for certain demos, and it no longer plays demos using partially loaded packages. The latter most notably caused invisible players in InstaGib+ demos
 * The TraceVisible function in the SDK now works correctly when the trace hits BSP node 0 ([#2146](../../issues/2146))
 * We fixed the timer calibration on Linux, and removed a performance problem caused by the way the Linux timing code read the system time
+* The frame rate limiter now works correctly on Windows, and macOS clients now hold their frame rate cap
+* The game now fetches the message of the day correctly when the server answers with a 403 error instead of a 404 error for a missing news file
+* The Linux file manager now processes folders correctly, skips duplicate entries, and lists files faster
+* The Linux client can now read demo files whose paths are relative or contain spaces or '#' characters
+* Demo manager no longer lets you give a demo a name with characters that are not allowed in file names, downloads files from redirect servers correctly, and no longer floods the log when it cannot find a map in its list
 
 #### Localization
 
@@ -565,6 +578,9 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * We fixed a memory corruption bug that occurred when new configuration sections were created while the game was saving its configuration. This could cause a wide range of unpredictable problems, including crashes ([#2118](../../issues/2118))
 * We fixed a crash that occurred when the game called a function that only exists in a state and not in the global scope. Native remote procedure calls now also reset their return value, which fixes a possible memory leak ([#835](../../issues/835))
 * Adding bots to a map that cannot accept any more bots no longer crashes the game with a runaway loop error
+* The editor no longer crashes when a script uses the VisibleCollidingActors iterator
+* We fixed a null pointer dereference in the bool variable handling of the UnrealScript virtual machine
+* We fixed crashes that could occur while loading a level in certain cases, and when the engine computed an MD5 hash for a player without a PlayerReplicationInfo
 
 #### Audio and 3D Rendering
 
@@ -584,7 +600,7 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * XOpenGLDrv no longer crashes on shutdown, and it now detects initialization failures properly. The editor also no longer crashes when you switch a viewport from XOpenGLDrv to another renderer
 * We fixed a memory corruption bug in ICBIND that occurred when uploading large floating-point textures
 * We fixed a crash in Frucore that could occur when no drawable was available
-* D3D9Drv no longer treats a lost device as a fatal error ([#2117](../../issues/2117))
+* D3D9Drv no longer treats a lost device as a fatal error ([#2117](../../issues/2117)), and several other failed calls are no longer fatal either. It also no longer crashes when the device is temporarily lost while it queries the device capabilities
 * We fixed a D3D9Drv bug that could corrupt the heap and crash the display driver when it created a texture with a truncated mipmap chain (e.g. a 256x256 texture that only stores 3 mipmaps)
 
 #### Physics and Player Movement
@@ -606,6 +622,8 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * Maps with more than 3650 navigation points will no longer crash 436 and other pre-469a clients. These clients will only use the first 3600 navigation points of such a map
 * We fixed a crash that occurred when recording a demo while actors of transient classes were present ([#2070](../../issues/2070))
 * Servers no longer disclose information that they should not reveal ([#2119](../../issues/2119))
+* Servers no longer crash when they receive data for an actor channel whose actor is no longer valid
+* The game no longer crashes when you try to play a broken demo. Demo manager also no longer crashes when you seek while TickSize in udemo.ini is zero or less, when it reads invalid data, or after you cancel a download from a redirect server or the download times out, and it no longer reads uninitialized memory in some cases
 
 ## Unreal Tournament Version 469e Release Notes
 
