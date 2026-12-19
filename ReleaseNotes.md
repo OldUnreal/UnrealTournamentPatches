@@ -331,8 +331,9 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * We significantly improved crash handling on all platforms. The Linux and macOS clients can now send crash reports as well, crashes caused by a stack overflow now produce a usable backtrace, and the crash handlers no longer allocate memory or rely on thread-local storage while the process is already crashing. Crash reports now also include the contents of the CPU registers
 * The Linux and macOS clients now support the recovery prompt, which lets you switch to a different video or audio driver or start the game in safe mode
 * Demo manager now has a "DEMOPANEL" console command that opens a floating panel with playback controls, and a "JUMPTO" console command that jumps to a given remaining time, either absolute or relative to the current position ([#32](https://github.com/stijn-volckaert/udemo/issues/32), [#146](https://github.com/stijn-volckaert/udemo/issues/146))
+* The macOS version no longer verifies the signatures of the dynamic libraries it loads, so you can now write native mods for macOS
 * We added several new rendering statistics, and a "STAT ALL" console command that toggles every stat display at once. Memory amounts in "STAT GLOBAL" and "STAT LIGHT" are now printed in human-readable units
-* The patch now ships 64-bit binaries for Windows, including all editor tools, all renderers except D3DDrv, and all audio drivers. Galaxy has been ported to 64-bit as well. The 64-bit editor uses SoftDrv as its default renderer ([#2099](../../issues/2099))
+* The patch now ships 64-bit binaries for Windows, including all editor tools, all renderers except D3DDrv, and all audio drivers. Galaxy has been ported to 64-bit as well. The 64-bit editor uses SoftDrv as its default renderer ([#2099](../../issues/2099)), and the version information now shows whether you are running a 32-bit or a 64-bit build
 
 ### Bug Fixes
 
@@ -497,6 +498,9 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * Coronas, lens flares, and fog are now rendered from the point of view of your view target rather than your own pawn, so they look right when you view the game through another actor, for example while spectating ([#2102](../../issues/2102))
 * ALAudio no longer keeps using a stale radius for ambient sounds whose radius changes ([#2115](../../issues/2115))
 * ALAudio and Cluster no longer show garbled audio device names
+* We fixed numerous ALAudio bugs. Fade music transitions work again, changing the music during a transition now works, and music now fades in at the correct volume. Weapon sounds no longer loop endlessly, zone reverb no longer turns off unexpectedly, the right channel is now cut when all channels are in use, the OGG decoder state is now reset between songs, and the GETMUSICTYPE command now returns the correct information
+* ALAudio no longer floods the log on every tick when all audio devices are gone
+* Music that you stopped in the editor no longer starts playing again when audio devices are added or removed in the operating system
 * SoftDrv now renders Canvas.DrawPortal views correctly when they extend beyond the edges of the screen ([#223](../../issues/223))
 * We removed the depth bias from translucent and modulated surfaces in VulkanDrv, which caused them to render incorrectly ([#2018](../../issues/2018))
 * The selection rectangle in the editor's 3D viewports now renders correctly in VulkanDrv
@@ -568,6 +572,7 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * We fixed a bug that crashed the editor when you set one of the texture properties of an actor to None ([#2043](../../issues/2043)) 
 * We fixed a bug that crashed the editor when you ran an exec command after importing a map without a builder brush
 * We fixed a bug that crashed UCC and the editor when you tried to use an invalid exporter
+* Brush builders no longer add invalid polygons to the brush, which could crash the editor when you applied the brush
 
 #### UnrealScript
 
@@ -595,7 +600,8 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 * Cluster no longer crashes the game when FMOD fails to load
 * The game no longer crashes when the audio driver fails to load. It now runs without sound instead
 * If no render device is available, the game now stops with a meaningful error message instead of crashing with a general protection fault
-* The game no longer crashes when it renders a LOD mesh that lacks proper material information
+* The game no longer crashes when it renders a LOD mesh that lacks proper material information, or broken meshes such as EXU.RelicSkull
+* We fixed numerous ALAudio crashes and memory errors that occurred after the audio device disappeared, when playing an invalid music file, when using the MUSICRESTART command during OGG music playback, in the GetMusicType, StopSound, and SoundIdActive calls, and with very small OGG music files
 * VulkanDrv no longer crashes when Vulkan fails to load, and it now handles a lost device properly
 * XOpenGLDrv no longer crashes on shutdown, and it now detects initialization failures properly. The editor also no longer crashes when you switch a viewport from XOpenGLDrv to another renderer
 * We fixed a memory corruption bug in ICBIND that occurred when uploading large floating-point textures
