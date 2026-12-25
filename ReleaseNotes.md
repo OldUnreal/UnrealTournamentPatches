@@ -549,10 +549,11 @@ You can disable this feature by setting UsePreciseUV to False in the [Editor.Edi
 
 #### Localization
 
+* New languages: Polish and Czech (both first-pass)
 * We fixed encoding errors, wrong casing, missing quotes and brackets, and missing byte order marks in various localization files
 * Commandlet descriptions in the IpDrv localization files are now in English for all languages, which prevents errors caused by translated commandlet names
 * We localized udemo.u in all available languages
-* We updated most of the available languages
+* We updated all the available languages to the latest strings
 
 ### Stability/Security Fixes
 
